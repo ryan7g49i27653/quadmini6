@@ -45,11 +45,11 @@ be bright at once. See §5c.
 | PaintAudio MIDI Captain MINI 6 | RP2040-based, running stock CircuitPython 7.3.1 (`raspberry_pi_pico` board ID). Pre-mid-2026 stock firmware (Super Mode era) is what this was built against. The firmware hard-checks for CircuitPython **7.x** at boot and refuses to run on anything else (CP 9 removed APIs it uses) |
 | Neural DSP Quad Cortex | Any model with **Preset MIDI Out** support (per-footswitch and On Preset Load messages — see QC manual 4.0.0, pp. 88–94) |
 | 2× MIDI cables | Bidirectional sync requires **both** directions cabled (see §3). Full-size QC: 5-pin DIN both ends. QC Mini: 5-pin DIN on the MINI 6 end, 1/8" (3.5mm) TRS on the QC end |
-| USB-C/data cable + computer | Only needed for flashing and for Cortex Control configuration |
+| USB-C/data cable + computer | Only needed for flashing and for Quad Cortex Control configuration (named "Cortex Control" before CorOS 4.2.0) |
 
 ### Software / configuration tools
 
-- **Cortex Control** (desktop app) — used once per preset to configure the
+- **Quad Cortex Control** (desktop app) — used once per preset to configure the
   QC's outgoing MIDI messages (§5). All QC-side config is per-preset.
 - No computer is needed during normal operation.
 
@@ -153,14 +153,15 @@ a spurious MIDI message.
 
 ---
 
-## 5. QC-side configuration (per preset, in Cortex Control)
+## 5. QC-side configuration (per preset, in Quad Cortex Control)
 
 All of this lives in **Preset MIDI Out Settings** and must be configured
 on each preset used live. Everything is channel 1.
 
 ### 5a. Scene footswitch echoes (the core sync)
 
-Each of the 8 Gig View scene footswitch identities gets a CC message.
+Each of the 8 Gig View scene footswitch identities gets a CC message
+(type **CC Absolute** on CorOS 4.2.0 and later; plain **CC** before).
 Entries support **multiple messages** — add the color message (§5b) to
 the same entry.
 
@@ -227,8 +228,21 @@ A full hybrid preset uses 9 of the 12 slots.
 
 ### Why CC 100–108?
 
-The QC's own reserved incoming CC list tops out at 62, so CCs 100+ can
+The QC's own reserved incoming CC list tops out at 68 as of CorOS 4.2.0
+(it was 62 before; 4.2.0 added CC 63 and CC 65–68), so CCs 100+ still
 never collide with anything the QC itself reacts to.
+
+### CorOS 4.2.0 notes
+
+- In Preset MIDI Out, the old **CC** message type is now called
+  **CC Absolute**, to set it apart from the new **CC Relative** type.
+  Every message in §5 is CC Absolute. The release notes describe this as
+  a rename only, so existing presets should carry over (§13.1 checks it).
+- MIDI Settings is reorganised into separate MIDI IN and MIDI OUT
+  sections. After updating, check that MIDI is still on channel 1 and
+  that MIDI out is still enabled.
+- After any CorOS update, run the regression checks in
+  `docs/TESTING.md` §13 before relying on the pedal live.
 
 ---
 
@@ -420,6 +434,7 @@ Any other value is ignored. Global LED brightness is 0.3
 | A stomp LED is bright when the block is bypassed (or vice versa) | The `CC 105–108` value disagrees with what the preset actually saved. Values 1/2 are static claims, not readings — confirm the preset's real bypass state on the QC and fix the value (§5c) |
 | Stomp LED went stale after a scene change | That scene changes the block's bypass state. Add the matching `CC 105–108` message to that scene's own Preset MIDI Out entry (§6) |
 | Roles reset themselves on preset load | Working as designed — `CC 100 v0` clears roles along with colors, so each preset re-teaches its own. Make sure it is the **first** On Preset Load slot (§5d) |
+| LEDs stopped syncing right after a CorOS update | Check the QC's MIDI Settings (reorganised in 4.2.0) still have channel 1 and MIDI out enabled, then run `docs/TESTING.md` §13 |
 | Switch "C" does nothing on the QC | Expected if your Modes Configuration is a single Hybrid Mode — there is no second mode to select. Works again once the rotation holds separate Scene/Stomp modes (§6) |
 | LED colors wrong after editing a preset's scene colors on the QC | The static CC values in Preset MIDI Out went stale — update them to match (known tradeoff; the values are manual config) |
 | No logo / blank screen, but switches and MIDI work | Display init is non-fatal by design; attach a serial console to read the printed exception. Check `wallpaper/wp5.bmp` exists |

@@ -240,6 +240,17 @@ at the top of `code_draft.py` and `docs/PROTOCOL.md` for details.
       open), confirming the value-gated finding; CC 45 (Tuner) has the
       identical shape and CC 44 is Tap Tempo.
 
+- **CorOS 4.2.0 reviewed 2026-12-16 (release notes only; no 4.2.0
+  manual yet, nothing bench-tested).** No firmware change needed: none
+  of our CCs (39-42, 46, 47 out; 100-108 in) are touched. Docs updated
+  for the renames (Cortex Control → Quad Cortex Control; Preset MIDI Out
+  "CC" → "CC Absolute"), the reorganised MIDI Settings, and the
+  reserved incoming CC list now reaching 68 (new CC 63 preset step,
+  CC 65-68 per-Grid-row bypass/gate/mute/solo). 4.2.0 adds no outgoing
+  state messages, so the Mode/Gig View/color/bypass feedback gaps all
+  remain. Full notes in `docs/PROTOCOL.md` "CorOS 4.2.0"; QC-side
+  regression checklist in `docs/TESTING.md` §13 (not yet run).
+
 ## Environment facts (don't re-derive these)
 
 - **Board:** Raspberry Pi Pico, RP2040. CircuitPython 7.3.1
@@ -307,6 +318,12 @@ Active:
 
 1. Further featureset ideas from the user (raised 2026-07-05). Split
    Scene/Stomp shipped 2026-08-26 — see the status bullet above.
+2. After the QC is on CorOS 4.2.0, run `docs/TESTING.md` §13.
+3. Open question from CorOS 4.2.0: could CC 65-68 (direct block bypass)
+   make stomp-role presses deterministic? Blocked on the value mapping
+   and on whether the QC echoes those messages — see `docs/PROTOCOL.md`
+   "CorOS 4.2.0". CC 63 (preset step) is recorded as an option only:
+   no switch is free for it, and "C" stays as it is (see below).
 Closed 2026-08-26 — **switch "C" stays exactly as it is.** Two ideas for
 repurposing it were raised and both declined by the user; recorded so
 they are not re-proposed:

@@ -479,3 +479,39 @@ live.
       the bench actually showed — the repo's pattern is one doc commit
       after confirmation (see `d0a984d`), not before.
 - [x] Mark this section's results inline with dates, as sections 9-11 do.
+
+## 13. CorOS 4.2.0 regression (added 2026-12-16)
+
+Run after updating the QC to CorOS 4.2.0, and again after any later
+CorOS update. No firmware change is involved; this checks that the QC
+side still behaves as the protocol expects. See `PROTOCOL.md`, "CorOS
+4.2.0".
+
+### 13.1 Settings carried over
+
+- [ ] In the QC's reorganised MIDI Settings (MIDI IN / MIDI OUT
+      sections), MIDI is still on channel 1 and MIDI out is still enabled.
+- [ ] In Quad Cortex Control's Preset MIDI Out panel, a live preset's
+      scene entries still hold their messages, now shown as type
+      **CC Absolute** (e.g. AII = CC 100 v5 + CC 101 v8).
+- [ ] On Preset Load slots are intact and in order: CC 100 v0 first.
+
+### 13.2 Round trip still works
+
+- [ ] Each of switches "1"/"2"/"A"/"B" selects its scene and its LED goes
+      bright in the right color.
+- [ ] Pressing A2 on the QC itself lights switch "1" (the echo still
+      fires).
+- [ ] A Page I press on the QC dims all four scene LEDs.
+- [ ] Loading another preset clears and re-teaches the colors.
+- [ ] Switch "3" opens and closes Gig View (CC 46).
+- [ ] On a hybrid preset, a stomp switch toggles bright/dim and survives
+      a scene change.
+
+### 13.3 Optional: probe the new 4.2.0 CCs (MIDI monitor or test build)
+
+- [ ] Send CC 65-68 and record which values bypass which block. Does the
+      QC fire any Preset MIDI Out echo in response? (Decides whether
+      CC 65-68 could ever drive the stomp roles — see `PROTOCOL.md`.)
+- [ ] Send CC 63 values 0/1 and confirm previous/next preset, and that
+      the new preset's On Preset Load messages arrive.

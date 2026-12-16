@@ -72,7 +72,7 @@ Mode config (still true for custom firmware):
 
 ## Incoming: QC → MINI 6 (state echo, for LED sync)
 
-Configured on the **QC itself**, in Cortex Control's "Preset MIDI Out" →
+Configured on the **QC itself**, in Quad Cortex Control's "Preset MIDI Out" →
 per-footswitch panel (confirmed to exist and confirmed to fire on every
 press, not just once on preset load — verified empirically by the user
 before this protocol was finalized).
@@ -92,8 +92,12 @@ AII/BII/CII/DII on Page II) gets assigned one CC message in that QC UI:
 | D2 (DII) | 100 | 8 |
 
 CC 100 was chosen because it's outside the QC's reserved incoming CC list
-(which tops out at 62), so it's safe as an outgoing-only channel with no
+(which topped out at 62 through CorOS 4.1, and at 68 from 4.2.0 — see
+"CorOS 4.2.0" below), so it's safe as an outgoing-only channel with no
 collision risk against anything the QC itself listens for.
+
+On CorOS 4.2.0 and later, these entries use the **CC Absolute** message
+type — the same message, renamed when 4.2.0 added **CC Relative**.
 
 ### MINI 6 LED response logic
 
@@ -217,7 +221,7 @@ Any other value is ignored. Behavior notes:
   and repaint the LED immediately (bright or dim as appropriate). This
   enables the "press to learn" pattern — **confirmed possible and in use
   2026-07-05**: each scene entry (AI-DII) in the Preset MIDI Out panel
-  holds multiple message slots (Cortex Control marks them "MULTIPLE"),
+  holds multiple message slots (Quad Cortex Control marks them "MULTIPLE"),
   so a color CC rides alongside that scene's CC 100 echo (e.g. AII
   sending CC 100 v5 + CC 101 v8). Cycling through the four switches
   teaches the colors even on presets without On Preset Load color
@@ -229,7 +233,7 @@ Any other value is ignored. Behavior notes:
   confidently lie. Elective, per preset — the maintenance burden is
   opt-in.
 - CC 101-104 sit right above CC 100, comfortably outside the QC's
-  reserved incoming CC list (tops out at 62), same collision-safety
+  reserved incoming CC list (tops out at 68 as of CorOS 4.2.0), same collision-safety
   argument as CC 100.
 
 ### Hybrid Scene/Stomp layouts: per-switch roles (CC 105-108, added 2026-08-26)
@@ -237,7 +241,7 @@ Any other value is ignored. Behavior notes:
 **Bench-tested on real hardware 2026-08-26 — all checks in
 `docs/TESTING.md` §12 passed, first flash, no code changes needed.**
 
-The QC supports **Hybrid Modes** (Cortex Control → Modes Configuration →
+The QC supports **Hybrid Modes** (Quad Cortex Control → Modes Configuration →
 drag one Mode onto another), which split the four footswitch columns
 between Scene and Stomp duty — e.g. the A/B row selecting scenes while
 the C/D row toggles blocks. Both pages follow the column, so A1/A2/B1/B2
@@ -401,7 +405,8 @@ and CC 47 respectively), never echoed back out. So switches "3" and "C"
 cannot be ground-truth synced the way 1/2/A/B are; they stay
 locally-tracked/optimistic in `code_draft.py`, same limitation stock Super
 Mode's `ledmode = [select]` always had. Not a regression, just a ceiling
-on what the QC exposes over MIDI.
+on what the QC exposes over MIDI. Still true as of CorOS 4.2.0, whose
+release notes add incoming CCs only — no new outgoing state messages.
 
 Two boot-state defaults follow from this, decided 2026-07-04:
 
@@ -427,6 +432,54 @@ Two boot-state defaults follow from this, decided 2026-07-04:
   the intended mode — it just may take an extra press to get there, and
   the LED can show a stale color until then. Confirmed acceptable by the
   user as a rare, livable edge case.
+
+## CorOS 4.2.0 (released 2026-12-16): impact on this protocol
+
+Source: Neural DSP's 4.2.0 release announcement. It gives no value
+tables and links no updated manual, so the details marked *unconfirmed*
+below need the 4.2.0 manual or a bench test before anything relies on
+them.
+
+**Nothing in this protocol changes.** None of the CCs we send (39-42,
+46, 47) or listen for (100-108) are mentioned in the release.
+
+Renames and moved settings:
+
+- Cortex Control is now **Quad Cortex Control**.
+- The Preset MIDI Out **CC** message type is now **CC Absolute**; a new
+  **CC Relative** type exists for rotary footswitches (not useful here:
+  the MINI 6 has no encoders).
+- MIDI Settings is split into MIDI IN and MIDI OUT sections, and the
+  MIDI ports in I/O Settings now mirror those parameters.
+- Mode Configuration fix: Modes can now be moved left. Since CC 47
+  recalls by slot (see the CC 47 note above), moving a Mode changes what
+  switch "C" selects.
+
+New incoming CCs. These raise the top of the reserved list from 62 to
+68; CC 100-108 are still clear of it:
+
+| CC | Function | Relevance here |
+|---|---|---|
+| 63 | Preset step: value 0 = previous, 1 = next | Preset stepping without PC numbers. No free switch for it today; recorded as an option only |
+| 65-68 | One per Grid row; the value picks a target: a block's bypass, Input Gate bypass, Output Mute or Output Solo. Value mapping *unconfirmed* | See below |
+| 48 | Looper X Parameter Editor: 0-63 close, 64-127 open | None |
+
+**CC 65-68 and the stomp roles.** These are the first way to set a
+block's bypass state directly over MIDI, rather than toggling it via a
+Gig View footswitch. That could make MINI 6-initiated stomp presses
+deterministic instead of inferred (§ Hybrid Scene/Stomp layouts). Two
+open questions block adopting it:
+
+1. The value-to-target mapping isn't published in the release notes.
+2. The LED sync depends on the Preset MIDI Out footswitch echo. A
+   CC 65-68 message is not a footswitch press, so it most likely fires
+   no echo, and the MINI 6 would have to trust its own send instead of
+   the QC's confirmation. *Unconfirmed — bench-test before designing
+   around it.*
+
+Still not available in 4.2.0: outgoing MIDI for the current Mode, Gig
+View open/closed, scene colors, or a block's bypass state. Switches "3"
+and "C" stay locally tracked, and colors stay manual config.
 
 ## Colors reference (for consistency if extending)
 
